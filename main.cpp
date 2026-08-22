@@ -146,7 +146,7 @@ bool insertNewNode(unordered_map<int, Node*>&mapping, DoublyLinkedList&list, Nod
     }
 }
 
-Node* evictIfNeeded(unordered_map<int, Node*>&mapping, DoublyLinkedList&list, int capacity) {
+Node* evictIfNeeded(unordered_map<int, Node*>&mapping, DoublyLinkedList&list, size_t capacity) {
     if(mapping.size() <= capacity) return nullptr;
     else {
         Node* tail = list.removeTail();

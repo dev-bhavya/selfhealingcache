@@ -30,3 +30,31 @@
 *.exe
 *.out
 *.app
+
+# Local executable produced from main.cpp
+/main
+
+# Debug symbols and coverage/profiling output
+*.dSYM/
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+
+# Build-system output
+/build/
+/out/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# VS Code: ignore local state, keep the shared build task
+.vscode/*
+!.vscode/tasks.json
