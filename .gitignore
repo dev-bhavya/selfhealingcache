@@ -58,3 +58,5 @@ compile_commands.json
 # VS Code: ignore local state, keep the shared build task
 .vscode/*
 !.vscode/tasks.json
+!.vscode/launch.json
+rough.cpp
