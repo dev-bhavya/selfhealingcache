@@ -8,6 +8,7 @@ private:
 
 public:
     DoublyLinkedList();
+    DoublyLinkedList(const DoublyLinkedList&) = delete;
     void insertFront(Node* node);
     Node* getHead();
     Node* getTail();

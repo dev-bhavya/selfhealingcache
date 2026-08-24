@@ -2,6 +2,6 @@
 
 using namespace std;
 
-LRUCache:: LRUCache(int cap) : capacity(cap) {
+LRUCache:: LRUCache(size_t cap) : capacity(cap) {
     cout << "Initialise LRU Cache with capacity: " << cap << endl;
 }

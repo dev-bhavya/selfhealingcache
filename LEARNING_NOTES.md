@@ -1,6 +1,6 @@
 # Self-Healing Cache: Learning and Design Notes
 
-Last updated: 2026-08-22
+Last updated: 2026-08-23
 
 ## Goal
 
@@ -22,6 +22,31 @@ The implementation is being built and reviewed incrementally. Correctness is est
 - Keep `using namespace std;` in learning `.cpp` files for readability.
 - Avoid `using namespace std;` in future header files because it affects every file that includes the header.
 
+## Canonical repository and source layout
+
+The canonical project repository is now:
+
+```text
+/Users/bhavymit/Projects/selfhealingcache
+```
+
+Future reviews, builds, and documentation updates should use this lowercase Git repository rather than the earlier `/Users/bhavymit/Projects/SelfHealingCache` learning directory.
+
+Current source responsibilities:
+
+| File | Responsibility |
+|---|---|
+| `Node.h` | Node data and link representation |
+| `DoublyLinkedList.h` | List interface |
+| `DoublyLinkedList.cpp` | List operation implementations |
+| `LRUCache.h` | Cache interface and owned state declaration |
+| `LRUCache.cpp` | Cache behavior implementation |
+| `main.cpp` | Temporary learning driver and integration checks |
+| `.vscode/tasks.json` | Multi-file C++17 build task |
+| `.vscode/launch.json` | LLDB launch configuration |
+
+The repository uses separate declarations and definitions as the way forward. Learning helpers may remain in `main.cpp` temporarily, but completed cache behavior should migrate behind the `LRUCache` interface.
+
 ## Planned architecture
 
 ```text
@@ -37,13 +62,14 @@ The map will provide average O(1) lookup. The custom list will provide O(1) rece
 ## Roadmap
 
 1. Nodes and pointer traversal - completed.
-2. Doubly linked list operations - in progress.
-3. Single-threaded LRU cache.
-4. Memory ownership and cleanup.
-5. TTL using a monotonic clock.
-6. Thread safety with one mutex as a learning step.
-7. Segmented locking.
-8. Concurrency tests, stress tests, and documentation of limitations.
+2. Doubly linked list operations - completed.
+3. Hash-indexed single-thread behavior and bounded eviction helper - completed.
+4. Owning single-threaded `LRUCache` class - in progress.
+5. Memory ownership and cleanup.
+6. TTL using a monotonic clock.
+7. Thread safety with one mutex as a learning step.
+8. Segmented locking.
+9. Concurrency tests, stress tests, and documentation of limitations.
 
 ## Completed milestone: nodes and traversal
 
@@ -277,6 +303,41 @@ Approximately 11 learning milestones remain:
 
 Estimated remaining effort at the current incremental pace is roughly 12-20 focused hours. At one hour per day, expect about 2-3 weeks; at two focused hours per day, about 1-2 weeks. Concurrency debugging is the largest uncertainty and may extend this range.
 
+## Repository structure review: 2026-08-23
+
+### Verified
+
+- Git repository is on branch `main` with the source-layout commits present.
+- The VS Code task compiles all three translation units: `main.cpp`, `DoublyLinkedList.cpp`, and `LRUCache.cpp`.
+- The same multi-file project compiled and ran with AddressSanitizer and UndefinedBehaviorSanitizer enabled.
+- No runtime sanitizer failure occurred when constructing `LRUCache(3)`.
+- `Node.h` and `DoublyLinkedList.h` use `#pragma once`.
+- List state remains private and its declarations are separated from definitions.
+
+### Improvements required before node ownership
+
+1. `LRUCache::capacity` and its constructor parameter must use `size_t`, matching container sizes and preventing negative-capacity conversion problems.
+2. Delete the `LRUCache` copy constructor and copy-assignment operator. Once the class owns heap nodes, default shallow copying would allow two caches to delete the same nodes.
+3. Add `#pragma once` to `LRUCache.h`.
+4. Remove `using namespace std;` from `LRUCache.h`. It remains acceptable in learning `.cpp` files, but a header injects it into every including translation unit.
+5. Remove `<iostream>` from `LRUCache.h`; implementation-only output dependencies belong in `LRUCache.cpp`.
+6. The constructor currently prints as a side effect. This is acceptable during a short learning checkpoint, but the cache library should ultimately remain silent and let callers decide how to log.
+7. The current compiler warning reports that private field `capacity` is unused. This is expected until `put` enforces capacity, but warning-free builds remain the target.
+8. The existing standalone `getValue`, update, insert, and eviction helpers in `main.cpp` are temporary scaffolding. Their behavior should move into `LRUCache` rather than remain public free functions.
+
+### Current ownership contract
+
+The intended contract remains:
+
+```text
+LRUCache owns every dynamically allocated Node.
+unordered_map stores non-owning Node pointers.
+DoublyLinkedList stores non-owning Node pointers.
+Eviction and destruction release owned nodes exactly once.
+```
+
+This contract is documented but not implemented yet: the current `LRUCache` constructor creates no nodes and has no destructor. The next implementation milestone must establish the safe class interface before allocation begins.
+
 ## Future design decisions
 
 ### LRU
@@ -303,7 +364,7 @@ Each segment will own its map, list, capacity, and mutex. Operations on differen
 ```bash
 clang++ -std=c++17 -Wall -Wextra -Wpedantic \
   -fsanitize=address,undefined -g \
-  main.cpp -o cache_lab
+  main.cpp DoublyLinkedList.cpp LRUCache.cpp -o cache_lab
 
 ./cache_lab
 ```

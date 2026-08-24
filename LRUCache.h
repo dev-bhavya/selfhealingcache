@@ -1,8 +1,9 @@
+#pragma once
+
 #include "Node.h"
 #include "DoublyLinkedList.h"
 #include <unordered_map>
 #include <iostream>
-using namespace std;
 
 /* 
     LRUCache owns every dynamically created Node.
@@ -13,10 +14,12 @@ using namespace std;
 
 class LRUCache {
 private:
-    int capacity;
-    unordered_map<int, Node*> mapping;
+    size_t capacity;
+    std::unordered_map<int, Node*> mapping;
     DoublyLinkedList list;
 
 public:
-    LRUCache(int cap);
+    LRUCache(size_t cap);
+    LRUCache(const LRUCache&) = delete;
+    LRUCache& operator=(const LRUCache&) = delete;
 };
