@@ -70,7 +70,24 @@ Node* evictIfNeeded(unordered_map<int, Node*>&mapping, DoublyLinkedList&list, si
 
 int main() {
     
-    LRUCache cache(3);
+    LRUCache cache(2);
+    cout << cache.size() << endl;
+    cout << cache.contains(1) << endl;
+
+    cout << cache.putNew(1,10) << endl;
+    cout << cache.putNew(2,20) << endl;
+    cout << cache.size() << endl;
+
+    cout << cache.putNew(3,30) << endl;
+    cout << cache.size() << endl;
+    cout << cache.contains(1) << endl;
+    cout << cache.contains(2) << endl;
+    cout << cache.contains(3) << endl;
+    cout << cache.putNew(3,300) << endl;
+
+    cout << cache.size() << endl;
+    
+    
 
 
     return 0;

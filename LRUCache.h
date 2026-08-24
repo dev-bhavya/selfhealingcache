@@ -3,7 +3,6 @@
 #include "Node.h"
 #include "DoublyLinkedList.h"
 #include <unordered_map>
-#include <iostream>
 
 /* 
     LRUCache owns every dynamically created Node.
@@ -20,6 +19,10 @@ private:
 
 public:
     LRUCache(size_t cap);
-    LRUCache(const LRUCache&) = delete;
-    LRUCache& operator=(const LRUCache&) = delete;
+    LRUCache(const LRUCache&) = delete; // preventing cache copy
+    LRUCache& operator=(const LRUCache&) = delete; // preventing cache copy and assignment
+    bool putNew(int key, int value);
+    size_t const size();
+    bool const contains(int key);
+    ~LRUCache();
 };

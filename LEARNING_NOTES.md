@@ -1,6 +1,6 @@
 # Self-Healing Cache: Learning and Design Notes
 
-Last updated: 2026-08-23
+Last updated: 2026-08-25
 
 ## Goal
 
@@ -337,6 +337,57 @@ Eviction and destruction release owned nodes exactly once.
 ```
 
 This contract is documented but not implemented yet: the current `LRUCache` constructor creates no nodes and has no destructor. The next implementation milestone must establish the safe class interface before allocation begins.
+
+## Ownership milestone review: 2026-08-25
+
+### Interface hardening status
+
+Completed:
+
+- `LRUCache.h` now has `#pragma once`;
+- `LRUCache` capacity and constructor parameter use `size_t`;
+- the map type is qualified with `std::` in the header;
+- `LRUCache` copy construction and copy assignment are deleted;
+- `DoublyLinkedList` copy construction is deleted.
+
+Remaining interface improvements:
+
+- delete `DoublyLinkedList` copy assignment as well;
+- remove implementation-only `<iostream>` from `LRUCache.h`;
+- prefer `std::size_t` with `<cstddef>` in the header;
+- make `size()` and `contains()` `const` because they do not mutate cache state;
+- eventually remove constructor printing from library classes.
+
+### Owned insertion status
+
+The new-key path correctly rejects duplicates, allocates a node, inserts the same pointer into the map and list, and evicts plus deletes the LRU node when capacity is exceeded. A review-only no-op destructor allowed the capacity-2 sequence to run and confirmed that key 1 is evicted while keys 2 and 3 remain.
+
+The actual project does not currently link because `~LRUCache()` is declared in the header but has no definition in `LRUCache.cpp`. This is a required correctness fix, not a minor test gap. The destructor must delete every node still owned by the cache exactly once and leave no list/map entry referring to deleted storage.
+
+The current platform's AddressSanitizer reports that explicit leak detection is unsupported, so destructor correctness must also be established through ownership reasoning and observable cleanup tests rather than treating the sanitizer as proof of no leaks.
+
+### Next correction target
+
+Complete the destructor and remaining copy-assignment protection before adding final `put`/`get` methods. One safe cleanup strategy is to repeatedly detach the list tail, erase its key from the map, and delete that node until the list is empty. Do not dereference a node after deletion.
+
+### Correction review: ownership cleanup completed
+
+Verified on 2026-08-25 using the real project without a destructor stub:
+
+- all translation units link successfully;
+- `DoublyLinkedList` copy assignment is now deleted;
+- the cache destructor repeatedly detaches tail, erases its map entry, and deletes the node;
+- capacity-2 insertion evicts key 1 and retains keys 2 and 3;
+- duplicate key 3 is rejected;
+- program shutdown reaches the real destructor without invalid-access sanitizer errors.
+
+One interface correction remains: `size_t const size()` and `bool const contains(...)` apply `const` to values returned by copy, where it has no useful effect. The member-function qualifier belongs after the parameter list: `size() const` and `contains(...) const`. Use `std::size_t` in the public header with `<cstddef>`.
+
+## Next milestone: move get behavior into LRUCache
+
+After correcting the const placement, add `LRUCache::get(int key)`. A miss returns the temporary sentinel -1 without mutation. A hit promotes the mapped node to list head and returns its value.
+
+Verify LRU behavior through the public interface: with capacity 2, insert keys 1 and 2, access key 1, then insert key 3. Key 2—not key 1—must be evicted. This proves that a successful get updates recency rather than merely returning a value.
 
 ## Future design decisions
 
