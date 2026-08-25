@@ -27,15 +27,6 @@ vector<int> printBackward(const Node* node) {
     return ans;
 }
 
-int getValue(unordered_map<int,Node*>&mapping, DoublyLinkedList&list, int key) {
-    auto itr = mapping.find(key);
-    if(itr!=mapping.end()) {
-        list.moveToFront(itr->second);
-        return itr->second->value;
-    }
-    return -1;
-}
-
 bool updateExistingValue(unordered_map<int, Node*>&mapping, DoublyLinkedList&list, int key, int newValue) {
     auto itr = mapping.find(key);
     if(itr!=mapping.end()) {
@@ -69,23 +60,12 @@ Node* evictIfNeeded(unordered_map<int, Node*>&mapping, DoublyLinkedList&list, si
 
 
 int main() {
-    
     LRUCache cache(2);
     cout << cache.size() << endl;
     cout << cache.contains(1) << endl;
+    cache.put(1,10,chrono::seconds(5));
 
-    cout << cache.putNew(1,10) << endl;
-    cout << cache.putNew(2,20) << endl;
-    cout << cache.size() << endl;
-
-    cout << cache.putNew(3,30) << endl;
-    cout << cache.size() << endl;
     cout << cache.contains(1) << endl;
-    cout << cache.contains(2) << endl;
-    cout << cache.contains(3) << endl;
-    cout << cache.putNew(3,300) << endl;
-
-    cout << cache.size() << endl;
     
     
 

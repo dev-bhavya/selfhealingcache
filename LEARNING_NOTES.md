@@ -419,3 +419,36 @@ clang++ -std=c++17 -Wall -Wextra -Wpedantic \
 
 ./cache_lab
 ```
+
+## Batched milestone checkpoint: 2026-08-25
+
+To reduce review overhead, implementation review is being batched. The final
+`put` API and `std::optional<int>` return type for `get` have been attempted,
+and TTL metadata is now in progress. Lazy expiry removal in `get` is explicitly
+postponed until the current code compiles.
+
+The current multi-file build does not compile. The key learning issue is the
+difference between a duration and a time point:
+
+```text
+ttl                         = duration, for example 500 milliseconds
+steady_clock::now()         = time point
+steady_clock::now() + ttl   = time point stored as expiresAt
+```
+
+Required corrections before lazy expiry:
+
+- `Node` must receive and store `steady_clock::time_point`, not construct a
+  time point directly from the TTL duration;
+- use `auto` or `steady_clock::time_point` for `now() + ttl`, not
+  `milliseconds`;
+- an empty `optional<int>` is returned as `nullopt`, not `nullptr`;
+- complete the migration from `putNew` to `put`, including callers and the new
+  key insertion path;
+- retain the earlier interface correction: `size() const` and
+  `contains(int) const` use trailing member-function `const`.
+
+Review evidence: all three translation units were compiled together with C++17,
+strict warnings, AddressSanitizer, and UndefinedBehaviorSanitizer. Compilation
+stopped at the type/signature errors above, so no runtime or sanitizer claim is
+made for this checkpoint.
