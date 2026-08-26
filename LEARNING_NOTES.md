@@ -452,3 +452,42 @@ Review evidence: all three translation units were compiled together with C++17,
 strict warnings, AddressSanitizer, and UndefinedBehaviorSanitizer. Compilation
 stopped at the type/signature errors above, so no runtime or sanitizer claim is
 made for this checkpoint.
+
+## Four-milestone batch review: 2026-08-25
+
+The final `put`, `optional`-returning `get`, TTL metadata, and lazy expiration
+path now compile and pass the combined review. The project and an independent
+review harness were built from all translation units with C++17, strict
+warnings, AddressSanitizer, and UndefinedBehaviorSanitizer. Verified behavior:
+
+- a successful `get` promotes its node, so the correct LRU key is evicted;
+- updating an existing key changes its value and resets its expiry without
+  increasing cache size;
+- storing `-1` remains distinguishable from a miss through `optional<int>`;
+- accessing an expired key removes it from the list and map, deletes it, and
+  returns `nullopt`;
+- capacity zero finishes with no stored entry;
+- no sanitizer error occurred in these scenarios.
+
+### TTL lifetime clarification
+
+Reaching `expiresAt` does not automatically run code or delete a node. The
+current implementation uses lazy expiration: the allocation remains in the map
+and list until `get` checks that particular key, normal capacity eviction removes
+it, or the cache destructor runs. Consequently, before `get(expiredKey)`, the
+current `contains(expiredKey)` is true and `size()` includes that expired entry.
+
+Automatic prompt removal would require an active cleanup mechanism, such as a
+periodic cleanup method invoked by the application or a background thread. That
+adds scheduling, synchronization, shutdown, and lifetime concerns, so it should
+follow basic thread safety rather than be added now.
+
+### Improvements before concurrency
+
+- In `put`, use one `mapping.find(key)` result instead of `contains(key)` followed
+  by `mapping[key]`. Besides avoiding a second lookup, this prevents
+  `operator[]` from becoming dangerous when locking is introduced.
+- Restore an early return for capacity zero to avoid allocating a node only to
+  evict and delete it immediately.
+- Define whether public `contains` and `size` expose physical membership or
+  logical, unexpired membership. The current behavior is physical membership.

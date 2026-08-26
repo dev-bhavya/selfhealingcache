@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 #include <unordered_map>
+#include <thread>
 
 using namespace std;
 
@@ -67,8 +68,14 @@ int main() {
 
     cout << cache.contains(1) << endl;
     
-    
+    cache.put(1,100,chrono::milliseconds(100));
+    this_thread::sleep_for(chrono::milliseconds(150));
+    optional<int> result = cache.get(1);
 
+    if(result.has_value()==false) cout << "optional doesn't have anything" << endl;
+    else {
+        cout << result.value() << endl;
+    }
 
     return 0;
 }
